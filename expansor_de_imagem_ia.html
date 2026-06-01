@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expansor de Imagem IA</title>
+    <!-- Tailwind CSS para estilização moderna -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React e ReactDOM via CDN -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <!-- Babel para compilação de JSX em tempo real -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        .pattern-dots {
+            background-image: radial-gradient(#262626 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+    </style>
+</head>
+<body class="bg-neutral-950 text-neutral-100 min-h-screen">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useRef, useEffect } = React;
+
+        // --- ÍCONES INLINE SVG DE ALTA FIDELIDADE (Substitutos robustos do Lucide) ---
+        const UploadIcon = ({ className = "w-6 h-6" }) => (
+            <svg class={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+        );
+
+        const SparklesIcon = ({ className = "w-6 h-6" }) => (
+            <svg class={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+            </svg>
+        );
+
+        const MaximizeIcon = ({ className = "w-6 h-6" }) => (
+            <svg class={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+            </svg>
+        );
+
+        const ImageIcon = ({ className = "w-6 h-6" }) => (
+            <svg class={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+        );
+
+        const RefreshIcon = ({ className = "w-6 h-6" }) => (
+            <svg class={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H17" />
+            </svg>
+        );
+
+        const XIcon = ({ className = "w-6 h-6" }) => (
+            <svg class={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        );
+
+        const DownloadIcon = ({ className = "w-6 h-6" }) => (
+            <svg class={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+        );
+
+        const SlidersIcon = ({ className = "w-6 h-6" }) => (
+            <svg class={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+            </svg>
+        );
+
+        const ZapIcon = ({ className = "w-6 h-6" }) => (
+            <svg class={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+        );
+
+        const AlertIcon = ({ className = "w-6 h-6" }) => (
+            <svg class={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+        );
+
+        const LayoutIcon = ({ className = "w-6 h-6" }) => (
+            <svg class={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm0 7a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1v-2zm0 7a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1v-2z" />
+            </svg>
+        );
+
+        const AlignLeftIcon = ({ className = "w-6 h-6" }) => (
+            <svg class={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h16" />
+            </svg>
+        );
+
+        const AlignCenterIcon = ({ className = "w-6 h-6" }) => (
+            <svg class={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M7 12h10M4 18h16" />
+            </svg>
+        );
+
+        const AlignRightIcon = ({ className = "w-6 h-6" }) => (
+            <svg class={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M10 12h10M4 18h16" />
+            </svg>
+        );
+
+        // --- COMPONENTE PRINCIPAL ---
+        function App() {
+            const [sourceImage, setSourceImage] = useState(null);
+            const [mimeType, setMimeType] = useState(null);
+            const [referenceImage, setReferenceImage] = useState(null);
+            const [refMimeType, setRefMimeType] = useState(null);
+            const [resultImage, setResultImage] = useState(null);
+            const [isProcessing, setIsProcessing] = useState(false);
+            const [error, setError] = useState(null);
+            const [customPrompt, setCustomPrompt] = useState("");
+            const [aspectRatio, setAspectRatio] = useState("16:9");
+            const [subjectPosition, setSubjectPosition] = useState("center");
+            const [beforeImage, setBeforeImage] = useState(null);
+            const [sliderPos, setSliderPos] = useState(50);
+            const [isUpscaling, setIsUpscaling] = useState(false);
+            const fileInputRef = useRef(null);
+            const refFileInputRef = useRef(null);
+
+            const handleImageUpload = (e) => { const file = e.target.files[0]; if (file) loadImage(file); };
+            const handleDrop = (e) => { e.preventDefault(); const file = e.dataTransfer.files[0]; if (file && file.type.startsWith('image/')) loadImage(file); };
+
+            const loadImage = (file) => {
+                const reader = new FileReader();
+                reader.onload = (e) => { setSourceImage(e.target.result); setMimeType(file.type); setResultImage(null); setError(null); };
+                reader.readAsDataURL(file);
+            };
+
+            const handleRefUpload = (e) => {
+                const file = e.target.files[0]; if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (e) => { setReferenceImage(e.target.result); setRefMimeType(file.type); };
+                reader.readAsDataURL(file);
+            };
+
+            const removeRefImage = () => { setReferenceImage(null); setRefMimeType(null); if (refFileInputRef.current) refFileInputRef.current.value = ""; };
+
+            const generateBeforePreview = async (src, ratio, pos) => {
+                return new Promise((resolve) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas'); const ctx = canvas.getContext('2d');
+                        const [rW, rH] = ratio.split(':').map(Number); const ratioNum = rW / rH;
+                        const w = img.width; const h = img.height;
+                        let tW = w / h < ratioNum ? Math.round(h * ratioNum) : w;
+                        let tH = w / h < ratioNum ? h : Math.round(w / ratioNum);
+                        canvas.width = tW; canvas.height = tH;
+                        let oX = pos === 'left' ? 0 : pos === 'right' ? tW - w : (tW - w) / 2;
+                        let oY = (tH - h) / 2;
+                        ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, tW, tH); ctx.drawImage(img, oX, oY);
+                        resolve(canvas.toDataURL('image/jpeg', 0.9));
+                    };
+                    img.src = src;
+                });
+            };
+
+            const expandImageCanvas = () => {
+                if (!sourceImage) return;
+                setIsProcessing(true); setError(null);
+                setTimeout(() => {
+                    try {
+                        const img = new Image();
+                        img.onload = () => {
+                            const canvas = document.createElement('canvas'); const ctx = canvas.getContext('2d');
+                            const w = img.width; const h = img.height;
+                            const [rW, rH] = aspectRatio.split(':').map(Number); const ratioNum = rW / rH;
+                            let tW = w / h < ratioNum ? Math.round(h * ratioNum) : w;
+                            let tH = w / h < ratioNum ? h : Math.round(w / ratioNum);
+                            canvas.width = tW; canvas.height = tH;
+                            let oX = subjectPosition === 'left' ? 0 : subjectPosition === 'right' ? tW - w : (tW - w) / 2;
+                            let oY = (tH - h) / 2;
+                            const rightSpace = tW - w - oX;
+                            if (oX > 0) ctx.drawImage(img, 0, 0, 1, h, 0, oY, oX, h);
+                            if (rightSpace > 0) ctx.drawImage(img, w - 1, 0, 1, h, oX + w, oY, rightSpace, h);
+                            if (tH > h) { ctx.drawImage(img, 0, 0, w, 1, oX, 0, w, oY); ctx.drawImage(img, 0, h - 1, w, 1, oX, oY + h, w, oY); }
+                            ctx.drawImage(img, oX, oY);
+                            setResultImage(canvas.toDataURL('image/jpeg', 0.95));
+                            generateBeforePreview(sourceImage, aspectRatio, subjectPosition).then(setBeforeImage);
+                            setSliderPos(50); setIsProcessing(false);
+                        };
+                        img.src = sourceImage;
+                    } catch (err) { setError("Erro ao processar localmente."); setIsProcessing(false); }
+                }, 100);
+            };
+
+            const expandImageAI = async () => {
+                if (!sourceImage) return;
+                setIsProcessing(true); setError(null);
+                const apiKey = "";
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=${apiKey}`;
+                const base64Data = sourceImage.split(',')[1];
+                let posText = subjectPosition === 'left' ? "on the left side" : subjectPosition === 'right' ? "on the right side" : "centered";
+                let prompt = `Outpaint and expand the background of the FIRST image to a ${aspectRatio} aspect ratio. Position the original subjects ${posText} of the new expanded frame. Extend the background seamlessly to match the new dimensions.`;
+                if (customPrompt.trim() !== "") prompt += ` Additional instructions: ${customPrompt}`;
+                if (referenceImage) prompt += ` IMPORTANT: Use the SECOND image as a visual reference to blend elements into the new background areas of the FIRST image.`;
+                
+                const parts = [{ text: prompt }, { inlineData: { mimeType: mimeType || 'image/jpeg', data: base64Data } }];
+                if (referenceImage) parts.push({ inlineData: { mimeType: refMimeType || 'image/jpeg', data: referenceImage.split(',')[1] } });
+                
+                const payload = { contents: [{ role: "user", parts }], generationConfig: { responseModalities: ["TEXT", "IMAGE"] } };
+                const delays = [1000, 2000, 4000, 8000, 16000];
+
+                for (let i = 0; i < 5; i++) {
+                    try {
+                        const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                        if (!response.ok) throw new Error(`API Error ${response.status}`);
+                        const result = await response.json();
+                        const outBase64 = result.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
+                        const outMime = result.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.mimeType || 'image/jpeg';
+                        if (!outBase64) throw new Error("A API não retornou imagem.");
+                        setResultImage(`data:${outMime};base64,${outBase64}`);
+                        generateBeforePreview(sourceImage, aspectRatio, subjectPosition).then(setBeforeImage);
+                        setSliderPos(50); setIsProcessing(false); return;
+                    } catch (e) {
+                        if (i === 4) { setError("Falha ao expandir por IA após várias tentativas."); setIsProcessing(false); }
+                        else await new Promise(resolve => setTimeout(resolve, delays[i]));
+                    }
+                }
+            };
+
+            const downloadImage = () => {
+                if (!resultImage) return;
+                const link = document.createElement('a'); link.href = resultImage; link.download = `foto_${aspectRatio.replace(':', '_')}.jpg`;
+                document.body.appendChild(link); link.click(); document.body.removeChild(link);
+            };
+
+            const downloadImageHD = () => {
+                if (!resultImage) return;
+                setIsUpscaling(true);
+                setTimeout(() => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas'); const ctx = canvas.getContext('2d');
+                        canvas.width = img.width * 2; canvas.height = img.height * 2;
+                        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        const link = document.createElement('a'); link.href = canvas.toDataURL('image/jpeg', 1.0); link.download = `foto_HD_${aspectRatio.replace(':', '_')}.jpg`;
+                        document.body.appendChild(link); link.click(); document.body.removeChild(link); setIsUpscaling(false);
+                    };
+                    img.src = resultImage;
+                }, 100);
+            };
+
+            const handleSliderMove = (e) => {
+                const rect = e.currentTarget.getBoundingClientRect(); const x = e.clientX || (e.touches && e.touches[0].clientX);
+                if (x !== undefined) setSliderPos(Math.max(0, Math.min(100, ((x - rect.left) / rect.width) * 100)));
+            };
+
+            return (
+                <div className="min-h-screen bg-neutral-950 text-neutral-100 p-6 md:p-12 font-sans selection:bg-yellow-500/30">
+                    <div className="max-w-5xl mx-auto space-y-10">
+                        <header className="text-center space-y-3">
+                            <div className="inline-flex items-center justify-center p-3 bg-yellow-500/10 rounded-full mb-2">
+                                <MaximizeIcon className="w-8 h-8 text-yellow-400" />
+                            </div>
+                            <h1 className="text-3xl md:text-5xl font-bold tracking-tight text-white">
+                                Expansor de Imagem <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-yellow-600">IA</span>
+                            </h1>
+                            <p className="text-neutral-400 text-lg max-w-2xl mx-auto">
+                                Transforme as suas fotos para qualquer formato mantendo o assunto principal intacto.
+                            </p>
+                        </header>
+
+                        <main className="bg-neutral-900 border border-neutral-800 rounded-3xl p-6 md:p-10 shadow-2xl">
+                            {!sourceImage && (
+                                <div onDragOver={e => e.preventDefault()} onDrop={handleDrop} className="border-2 border-dashed border-neutral-700 hover:border-yellow-500 bg-neutral-950/50 rounded-2xl p-12 text-center cursor-pointer group" onClick={() => fileInputRef.current?.click()}>
+                                    <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleImageUpload} />
+                                    <div className="w-20 h-20 bg-neutral-800 group-hover:bg-yellow-500/10 rounded-full flex items-center justify-center mx-auto mb-6 transition-colors">
+                                        <UploadIcon className="w-10 h-10 text-neutral-400 group-hover:text-yellow-500 transition-colors" />
+                                    </div>
+                                    <h3 className="text-xl font-semibold text-neutral-200 mb-2">Clique ou arraste a sua foto aqui</h3>
+                                    <p className="text-neutral-500">Suporta arquivos JPG e PNG</p>
+                                </div>
+                            )}
+
+                            {sourceImage && (
+                                <div className="space-y-8">
+                                    <div className="flex flex-col xl:flex-row gap-8 items-start">
+                                        <div className={`flex-1 w-full bg-neutral-950 rounded-2xl p-4 flex flex-col items-center border border-neutral-800 transition-all ${resultImage ? 'opacity-70 scale-95' : ''}`}>
+                                            <div className="w-full flex items-center justify-between mb-4 px-2">
+                                                <h3 className="text-xs font-bold text-neutral-500 uppercase flex items-center gap-2">
+                                                    <ImageIcon className="w-4 h-4" /> Original
+                                                </h3>
+                                            </div>
+                                            <div className="relative w-full flex justify-center bg-neutral-900 rounded-xl overflow-hidden pattern-dots">
+                                                <img src={sourceImage} alt="Original" className="max-h-[500px] object-contain shadow-lg" />
+                                            </div>
+                                        </div>
+
+                                        {resultImage && (
+                                            <div className="flex-[1.5] w-full bg-neutral-950 rounded-2xl p-4 flex flex-col items-center border border-yellow-500/30 shadow-[0_0_40px_rgba(234,179,8,0.05)]">
+                                                <div className="w-full flex items-center justify-between mb-4 px-2">
+                                                    <h3 className="text-xs font-bold text-yellow-500 uppercase flex items-center gap-2">
+                                                        <SparklesIcon className="w-4 h-4" /> Expandida ({aspectRatio})
+                                                    </h3>
+                                                    <span className="text-xs text-neutral-400 bg-neutral-900 px-2 py-1 rounded">Deslize para comparar</span>
+                                                </div>
+                                                
+                                                <div 
+                                                    className={`relative w-full bg-black rounded-xl overflow-hidden shadow-2xl cursor-ew-resize select-none ${
+                                                        aspectRatio === '1:1' ? 'aspect-square' : 
+                                                        aspectRatio === '9:16' ? 'aspect-[9/16]' : 
+                                                        aspectRatio === '21:9' ? 'aspect-[21/9]' : 'aspect-video'
+                                                    }`}
+                                                    onMouseMove={handleSliderMove}
+                                                    onTouchMove={handleSliderMove}
+                                                >
+                                                    <img src={resultImage} alt="Resultado" className="absolute inset-0 w-full h-full object-contain" draggable="false" />
+                                                    
+                                                    <div 
+                                                        className="absolute inset-0 overflow-hidden" 
+                                                        style={{ clipPath: `polygon(0 0, ${sliderPos}% 0, ${sliderPos}% 100%, 0 100%)` }}
+                                                    >
+                                                        {beforeImage && <img src={beforeImage} alt="Antes" className="absolute inset-0 w-full h-full object-contain" draggable="false" />}
+                                                        <div className="absolute top-0 bottom-0 right-0 w-1 bg-yellow-500 shadow-[0_0_10px_rgba(234,179,8,0.8)]" />
+                                                    </div>
+
+                                                    <div 
+                                                        className="absolute top-1/2 -translate-y-1/2 w-8 h-8 bg-yellow-500 rounded-full flex items-center justify-center shadow-xl border-2 border-yellow-950 pointer-events-none"
+                                                        style={{ left: `calc(${sliderPos}% - 16px)` }}
+                                                    >
+                                                        <SlidersIcon className="w-4 h-4 text-yellow-950" />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {!resultImage && !isProcessing && (
+                                        <div className="space-y-6 pt-4 max-w-4xl mx-auto w-full">
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                <div className="bg-neutral-950 border border-neutral-800 rounded-2xl p-4 shadow-inner flex flex-col">
+                                                    <label className="flex items-center gap-2 text-sm font-semibold text-neutral-300 mb-3">
+                                                        <LayoutIcon className="w-4 h-4 text-yellow-500" /> Formato Desejado
+                                                    </label>
+                                                    <div className="flex flex-wrap gap-2">
+                                                        {['16:9', '21:9', '4:3', '1:1', '9:16'].map((r) => (
+                                                            <button 
+                                                                key={r} 
+                                                                onClick={() => setAspectRatio(r)} 
+                                                                className={`flex-1 min-w-[70px] py-2 px-2 rounded-lg border font-medium text-sm transition-all ${
+                                                                    aspectRatio === r 
+                                                                        ? 'bg-yellow-500/10 border-yellow-500 text-yellow-400' 
+                                                                        : 'bg-neutral-900 border-neutral-700 text-neutral-400 hover:border-neutral-500'
+                                                                }`}
+                                                            >
+                                                                {r}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
+
+                                                <div className="bg-neutral-950 border border-neutral-800 rounded-2xl p-4 shadow-inner flex flex-col">
+                                                    <label className="flex items-center gap-2 text-sm font-semibold text-neutral-300 mb-3">
+                                                        <AlignCenterIcon className="w-4 h-4 text-yellow-500" /> Posição do Sujeito
+                                                    </label>
+                                                    <div className="flex flex-wrap gap-2 h-full">
+                                                        {[
+                                                            { id: 'left', icon: AlignLeftIcon, label: 'Esq' }, 
+                                                            { id: 'center', icon: AlignCenterIcon, label: 'Centro' }, 
+                                                            { id: 'right', icon: AlignRightIcon, label: 'Dir' }
+                                                        ].map((pos) => (
+                                                            <button 
+                                                                key={pos.id} 
+                                                                onClick={() => setSubjectPosition(pos.id)} 
+                                                                className={`flex-1 flex flex-col items-center justify-center gap-1 py-2 px-2 rounded-lg border font-medium text-xs transition-all ${
+                                                                    subjectPosition === pos.id 
+                                                                        ? 'bg-yellow-500/10 border-yellow-500 text-yellow-400' 
+                                                                        : 'bg-neutral-900 border-neutral-700 text-neutral-400 hover:border-neutral-500'
+                                                                }`}
+                                                            >
+                                                                <pos.icon className="w-4 h-4" />
+                                                                {pos.label}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                <div className="bg-neutral-950 border border-neutral-800 rounded-2xl p-4 shadow-inner flex flex-col">
+                                                    <label className="block text-sm font-semibold text-neutral-300 mb-2">Instruções (Opcional)</label>
+                                                    <textarea 
+                                                        value={customPrompt} 
+                                                        onChange={(e) => setCustomPrompt(e.target.value)} 
+                                                        placeholder="Ex: Adicionar luzes..." 
+                                                        className="flex-1 w-full bg-neutral-900 border border-neutral-700 rounded-xl p-3 text-white text-sm focus:outline-none focus:border-yellow-500 transition-all min-h-[100px]" 
+                                                    />
+                                                </div>
+                                                <div className="bg-neutral-950 border border-neutral-800 rounded-2xl p-4 shadow-inner flex flex-col">
+                                                    <label className="block text-sm font-semibold text-neutral-300 mb-2">Referência (Opcional)</label>
+                                                    {!referenceImage ? (
+                                                        <div 
+                                                            className="flex-1 border-2 border-dashed border-neutral-700 hover:border-purple-500 bg-neutral-900 rounded-xl flex flex-col items-center justify-center p-4 cursor-pointer transition-colors" 
+                                                            onClick={() => refFileInputRef.current?.click()}
+                                                        >
+                                                            <UploadIcon className="w-6 h-6 text-neutral-500 mb-2" />
+                                                            <span className="text-xs text-neutral-400 text-center">Referência Visual</span>
+                                                            <input type="file" ref={refFileInputRef} className="hidden" accept="image/*" onChange={handleRefUpload} />
+                                                        </div>
+                                                    ) : (
+                                                        <div className="flex-1 relative bg-neutral-900 border border-neutral-700 rounded-xl flex items-center justify-center p-2">
+                                                            <img src={referenceImage} alt="Ref" className="max-h-24 object-contain rounded-lg" />
+                                                            <button onClick={removeRefImage} className="absolute top-2 right-2 p-1.5 bg-red-500/80 hover:bg-red-500 text-white rounded-full transition-colors">
+                                                                <XIcon className="w-4 h-4" />
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            <div className="flex flex-col sm:flex-row gap-4 justify-center mt-6">
+                                                <button onClick={expandImageCanvas} className="flex flex-1 items-center justify-center gap-2 px-8 py-4 bg-yellow-500 hover:bg-yellow-400 text-yellow-950 font-bold rounded-xl shadow-lg shadow-yellow-500/20 transition-transform active:scale-95">
+                                                    <MaximizeIcon className="w-5 h-5" /> Expansão Local
+                                                </button>
+                                                <button onClick={expandImageAI} className="flex flex-1 items-center justify-center gap-2 px-8 py-4 bg-neutral-800 hover:bg-neutral-700 text-white font-semibold rounded-xl border border-neutral-700 transition-transform active:scale-95">
+                                                    <SparklesIcon className="w-5 h-5 text-purple-400" /> Expansão IA (Gemini)
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {isProcessing && (
+                                        <div className="flex flex-col items-center justify-center py-12 space-y-6 bg-neutral-950 rounded-2xl border border-neutral-800">
+                                            <Loader2 className="w-12 h-12 text-yellow-500 animate-spin" />
+                                            <p className="text-white">Processando a imagem...</p>
+                                        </div>
+                                    )}
+
+                                    {error && (
+                                        <div className="flex items-start gap-4 p-5 bg-red-950/40 text-red-200 border border-red-900/50 rounded-xl max-w-2xl mx-auto">
+                                            <AlertIcon className="w-6 h-6 text-red-500" />
+                                            <p>{error}</p>
+                                        </div>
+                                    )}
+
+                                    {resultImage && (
+                                        <div className="flex flex-col pt-6 space-y-6">
+                                            {isUpscaling && (
+                                                <div className="flex items-center justify-center gap-2 text-yellow-500 animate-pulse">
+                                                    <Loader2 className="w-5 h-5 animate-spin" />
+                                                    <span>Aumentando Resolução (HD)...</span>
+                                                </div>
+                                            )}
+                                            <div className="flex flex-wrap justify-center gap-4">
+                                                <button onClick={() => { setResultImage(null); setSourceImage(null); setError(null); }} className="px-6 py-4 bg-neutral-800 hover:bg-neutral-700 text-white font-semibold rounded-xl border border-neutral-700 transition-colors">Nova Imagem</button>
+                                                <button onClick={() => { setResultImage(null); setError(null); }} className="flex gap-2 px-6 py-4 bg-neutral-800 hover:bg-neutral-700 text-white font-semibold rounded-xl border border-neutral-700 transition-colors">
+                                                    <RefreshIcon className="w-5 h-5" /> Refazer
+                                                </button>
+                                                <button onClick={downloadImage} className="flex gap-2 px-6 py-4 bg-neutral-800 hover:bg-neutral-700 text-white font-semibold rounded-xl border border-neutral-700 transition-colors">
+                                                    <DownloadIcon className="w-5 h-5" /> Baixar Normal
+                                                </button>
+                                                <button onClick={downloadImageHD} disabled={isUpscaling} className="flex gap-2 px-8 py-4 bg-yellow-500 hover:bg-yellow-400 text-yellow-950 font-bold rounded-xl shadow-lg shadow-yellow-500/20 disabled:opacity-50 transition-transform active:scale-95">
+                                                    <ZapIcon className="w-5 h-5" /> Baixar HD
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </main>
+                    </div>
+                </div>
+            );
+        }
+
+        // Inicialização do React 18 no HTML
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
